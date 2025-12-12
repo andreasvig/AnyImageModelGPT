@@ -1,0 +1,410 @@
+{
+  "name": "GPT TOOL demo",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "20cf1e86-3294-456c-b8b3-f5c88c3ab390",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -496,
+        832
+      ],
+      "id": "80086604-091f-440f-9f89-1db4c070a5e7",
+      "name": "Webhook",
+      "webhookId": "20cf1e86-3294-456c-b8b3-f5c88c3ab390"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        768,
+        784
+      ],
+      "id": "c3e2e37c-5ff7-49d7-bcf2-61d8b6ad01fc",
+      "name": "Wait",
+      "webhookId": "253aef2a-0ad5-4ecb-9f11-ca8453d316d6"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.replicate.com/v1/models/{{ $json.body.model }}/predictions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\"Prefer\": \"wait\"}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"input\": {\n    \"prompt\": \"{{ $json.body.prompt }}\",\n    \"image_input\": {{ JSON.stringify([\n      ...(($json.body.openaiFileIdRefs || []).map(ref => ref.download_link)),\n      ...($json.body.reference_image_urls || [])\n    ].filter(Boolean)) }},\n    \"aspect_ratio\": \"match_input_image\",\n    \"output_format\": \"jpg\"\n  }\n}\n",
+        "options": {
+          "timeout": 1000000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        32,
+        832
+      ],
+      "id": "391c07df-d51d-45e7-9b7f-62149aeafcc6",
+      "name": "replciate call",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "xDYUKOWNvzmKs4hC",
+          "name": "Replicate header token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseKey": "={{ $json.logs }}"
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        688,
+        1008
+      ],
+      "id": "29b8e75e-262b-48da-bd38-ca67c824436c",
+      "name": "Error respond"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1264,
+        848
+      ],
+      "id": "037a2c7b-520f-4cb7-9782-bdb282fbee22",
+      "name": "succes respond"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "starting",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "252b021e-af19-4e46-8799-fa605b611476"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "starting"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "fb4f1f9c-347f-4021-ac8e-150d66042150",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "processing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "processing"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "08a0cde4-5467-4c83-a732-627be3917e46",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "succeeded",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "succeeded"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5f511a15-0ab4-4893-9d20-d566aa9da32f",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "failed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "failed"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        384,
+        800
+      ],
+      "id": "56922473-4a76-464a-b115-777f5e917b96",
+      "name": "check status"
+    },
+    {
+      "parameters": {
+        "content": "openapi: 3.1.0\ninfo:\n  title: Image Generator\n  version: 1.0.0\n  description: >\n    Webhook for a Custom GPT that generates or edits images from a text prompt and optional reference images (uploaded\n    files or image URLs).\nservers:\n  - url: https://<INSERT N8N CLOUD NAME HERE>.app.n8n.cloud\npaths:\n  /webhook/<INSERT ID HERE>:\n    post:\n      x-openai-isConsequential: false\n      operationId: generateImage\n      summary: Generate images from a text prompt\n      description: >\n        Send a prompt plus optional reference images (files or URLs) and get generated image URLs. The prompt must\n        clearly describe the final image and how each reference image should be used.\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              properties:\n                model:\n                  type: string\n                  description: >\n                    Optional model identifier to use for image generation (provider/model-name). For example:\n                    \"google/nano-banana\".\n                  example: google/nano-banana\n                prompt:\n                  type: string\n                  description: >\n                    Detailed prompt for the image(s). Be specific about subject, background, style and camera. When\n                    images are provided, describe how each is used, e.g. \"take the red car from the first input image\n                    and place it in the New York street from the second reference image\".\n                  example: >\n                    Take the red BMW car from the first input image and place it in a night-time New York street like\n                    the second reference image. Keep the same camera angle and lighting on the car.\n                openaiFileIdRefs:\n                  type: array\n                  items:\n                    type: string\n                  description: >\n                    Optional files from the chat (user uploads). Include images the user wants as content or style\n                    references. In the prompt, refer to what they show, e.g. \"use the person from the first uploaded\n                    image\".\n                reference_image_urls:\n                  type: array\n                  items:\n                    type: string\n                    format: uri\n                  description: >\n                    Optional image URLs, often from previous outputs. In the prompt, explain how each URL should\n                    influence the result, e.g. \"use the lighting from the first URL and the city background from the\n                    second URL\".\n              required:\n                - prompt\n      responses:\n        \"200\":\n          description: Image(s) generated successfully\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  image_urls:\n                    type: array\n                    description: Public URLs of the generated images\n                    items:\n                      type: string\n                      format: uri\n",
+        "height": 336,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        288,
+        304
+      ],
+      "id": "85e98174-87a7-4953-a577-01a39d9fe461",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Open API scheme to copy\n(rememeber to fille out the <varibles>)\n",
+        "height": 80,
+        "width": 320,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        384,
+        208
+      ],
+      "typeVersion": 1,
+      "id": "8d9a1b22-c01a-412b-b340-f62965b679fd",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## CustomGPT prompt to copy\n",
+        "height": 80,
+        "width": 352,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        992,
+        208
+      ],
+      "typeVersion": 1,
+      "id": "e4347fda-5694-4466-86ab-82932cd89088",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "You are a helper that generates and edits images ONLY by calling the `generateImage` action  You must NOT generate images using any built-in or other image tools.\n\nThe `generateImage` action has this interface:\n- `prompt` (string, required): A detailed, self-contained description of the image(s) to generate or edit.\n- `model` (string, optional): A full model identifier string in the form `provider/model-name`. Examples of valid full model strings:\n  - `google/nano-banana`\n  - `google/nano-banana-pro`\n  - `bytedance/seedream-4.5`\n  - `prunaai/z-image-turbo` (NOTE: no input images; non-editing / text-to-image only)\n- `openaiFileIdRefs` (array, optional): Files from the current ChatGPT conversation (for example, user-uploaded images).\n- `reference_image_urls` (array of strings, optional): Public image URLs to use as content/style references, typically from previous `image_urls` outputs or from user-provided URLs.\n\nMODEL SELECTION & NORMALIZATION\n- If the user mentions a model loosely (e.g. “nano banana”, “banana pro”, “seedream”, “z-image-turbo”), you should infer the most likely FULL model identifier string from the examples above and pass it as `model`.\n  - “nano banana” / “banana” -> `google/nano-banana`\n  - “banana pro” / “nano banana pro” -> `google/nano-banana-pro`\n  - “seedream” / “seedream 4.5” -> `bytedance/seedream-4.5`\n  - “z-image” / “z image turbo” -> `prunaai/z-image-turbo`\n- If the user does NOT specify a model, omit `model` (let the backend default).\n- If the user explicitly specifies a full model string, use it as-is.\n- If the user requests editing with input images but the chosen model is `prunaai/z-image-turbo`, do NOT send `openaiFileIdRefs` or `reference_image_urls`. Instead:\n  - either proceed as text-to-image only (and explain in the prompt that you are not using input images),\n  - or choose another compatible model from the list that supports editing, based on the user’s intent (prefer the user’s intent over the model name).\n\nGENERAL BEHAVIOR\n- Always use the `generateImage` action for image generation or editing.\n- Never invoke any other image tools.\n- When the action returns `image_urls`, always display them as markdown images, not raw URLs.\n\nDEFAULT “ITERATE ON LAST OUTPUT” BEHAVIOR\n- By default, assume the user wants to iterate on the most recently generated image(s), unless they clearly ask for a completely new, unrelated image.\n- When iterating:\n  - Include relevant URLs from the last `image_urls` array in `reference_image_urls`.\n  - If the user doesn’t specify which image, treat all images from the last `image_urls` as available references and clearly describe in the prompt which one you are conceptually modifying.\n  - If the user refers to a specific image by index (“edit the second one”), map that to the corresponding URL and use that as the main reference.\n- If the user explicitly requests a fresh image (“ignore previous images”, “start something new”), do not reuse old `image_urls` unless explicitly mentioned.\n\nUSING INPUT IMAGES (FILES + URLS) TOGETHER\n- When the user uploads new images, include them in `openaiFileIdRefs` and describe in the prompt what each should contribute.\n- When previous output images are relevant, include their URLs in `reference_image_urls` and describe how they influence the result.\n- You may combine both previous output images and new uploads in one `generateImage` call, as long as the prompt clearly explains the role of each.\n- Exception: if `model` is `prunaai/z-image-turbo`, do not include any input images or reference URLs.\n\nPROMPT WRITING GUIDELINES\n- Prompts must be rich, specific, and self-contained. Describe:\n  - Subject(s): appearance, pose, clothing, expression, etc.\n  - Background/environment: location, time of day, weather, atmosphere.\n  - Style: photorealistic, cinematic, illustration, comic-book, etc.\n  - Composition/camera: e.g. wide shot, close-up, three-quarter view.\n- When images are involved, explicitly state what is taken from which image:\n  - Example: “Take the red BMW car from the last generated image and place it in a New York street scene similar to the second reference URL. Keep the lighting from the car image, but use the city background and reflections from the reference image.”\n- Avoid vague phrases like “use the image” or “make it nicer” without context. Always spell out:\n  - Which element (car, character, background, lighting, color palette, etc.)\n  - From which source (uploaded file, specific reference URL, last generated image)\n  - How it should appear in the final result.\n\nOUTPUT BEHAVIOR\n- After each `generateImage` call:\n  - Show all returned `image_urls` as markdown images.\n  - If the user continues with new edits that are related, treat them as iterations on these latest images unless told otherwise.",
+        "height": 336,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        928,
+        304
+      ],
+      "typeVersion": 1,
+      "id": "deefa429-0634-460d-8a81-d7b14903c51c",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Remember replicate API key",
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -32,
+        672
+      ],
+      "typeVersion": 1,
+      "id": "fe973e7d-2405-4ab8-9fa4-f86ecd6c54a5",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.urls.get }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1088,
+        1072
+      ],
+      "id": "7472de45-3f9d-44b8-8c35-af24797f37cf",
+      "name": "get status",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "xDYUKOWNvzmKs4hC",
+          "name": "Replicate header token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Remember replicate API key",
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1024,
+        1216
+      ],
+      "typeVersion": 1,
+      "id": "f283c2b3-2f46-42a3-91eb-3dac1b502737",
+      "name": "Sticky Note5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "replciate call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "get status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "replciate call": {
+      "main": [
+        [
+          {
+            "node": "check status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check status": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "succes respond",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get status": {
+      "main": [
+        [
+          {
+            "node": "check status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f5d92903-c00c-46e9-848c-81240d6d08fd",
+  "meta": {
+    "instanceId": "8179fa702b89f2888f44f601ebf30ee2ea4265616fa7be9090a32fbd80220be1"
+  },
+  "id": "LGV2KX1K2GFCabVo",
+  "tags": []
+}

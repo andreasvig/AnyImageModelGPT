@@ -1,0 +1,73 @@
+openapi: 3.1.0
+info:
+  title: Image Generator
+  version: 1.0.0
+  description: >
+    Webhook for a Custom GPT that generates or edits images from a text prompt and optional reference images (uploaded
+    files or image URLs).
+servers:
+  - url: https://<INSERT N8N CLOUD NAME HERE>.app.n8n.cloud
+paths:
+  /webhook/<INSERT ID HERE>:
+    post:
+      x-openai-isConsequential: false
+      operationId: generateImage
+      summary: Generate images from a text prompt
+      description: >
+        Send a prompt plus optional reference images (files or URLs) and get generated image URLs. The prompt must
+        clearly describe the final image and how each reference image should be used.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                model:
+                  type: string
+                  description: >
+                    Optional model identifier to use for image generation (provider/model-name). For example:
+                    "google/nano-banana".
+                  example: google/nano-banana
+                prompt:
+                  type: string
+                  description: >
+                    Detailed prompt for the image(s). Be specific about subject, background, style and camera. When
+                    images are provided, describe how each is used, e.g. "take the red car from the first input image
+                    and place it in the New York street from the second reference image".
+                  example: >
+                    Take the red BMW car from the first input image and place it in a night-time New York street like
+                    the second reference image. Keep the same camera angle and lighting on the car.
+                openaiFileIdRefs:
+                  type: array
+                  items:
+                    type: string
+                  description: >
+                    Optional files from the chat (user uploads). Include images the user wants as content or style
+                    references. In the prompt, refer to what they show, e.g. "use the person from the first uploaded
+                    image".
+                reference_image_urls:
+                  type: array
+                  items:
+                    type: string
+                    format: uri
+                  description: >
+                    Optional image URLs, often from previous outputs. In the prompt, explain how each URL should
+                    influence the result, e.g. "use the lighting from the first URL and the city background from the
+                    second URL".
+              required:
+                - prompt
+      responses:
+        "200":
+          description: Image(s) generated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  image_urls:
+                    type: array
+                    description: Public URLs of the generated images
+                    items:
+                      type: string
+                      format: uri
