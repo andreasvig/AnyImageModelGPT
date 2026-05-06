@@ -1,5 +1,9 @@
 # AnyImageModelGPT
 
+> 🎥 **Demo video**: [Watch on YouTube](https://youtu.be/7XMSMOLK3j0)
+
+[![Watch the demo](https://img.youtube.com/vi/7XMSMOLK3j0/maxresdefault.jpg)](https://youtu.be/7XMSMOLK3j0)
+
 This repository provides the necessary assets to set up a powerful Custom GPT that can communicate with any image generation model on Replicate via an n8n webhook. This allows you to generate and edit images directly within ChatGPT using advanced models.
 
 ## Repository Contents
